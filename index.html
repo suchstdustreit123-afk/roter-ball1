@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Roter Ball</title>
+<meta name="description" content="Ein kleines Klickspiel: Ein roter Ball schwebt im Schwarzen und macht pop.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Roter Ball">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+@font-face{font-family:Fredoka;src:url(fredoka.woff2) format("woff2");font-weight:300 700;font-display:swap}
+:root{color-scheme:dark;--d:min(30vw,30vh,220px)}
+*{box-sizing:border-box}
+html,body{height:100%;overscroll-behavior:none;background:#000}
+body{margin:0;overflow:hidden;position:relative;background:#000;color:#fff;font:16px/1.4 Fredoka,ui-rounded,system-ui,sans-serif}
+/* Der Ball schwebt frei in der Mitte */
+.spot{position:absolute;left:50%;top:50%;width:var(--d);height:var(--d);margin:calc(var(--d)/-2) 0 0 calc(var(--d)/-2);animation:float 7s ease-in-out infinite alternate}
+/* Sternenlicht: Schein und feine Strahlen, die ungleichmäßig flackern */
+.glow,.rays,.rays::before,.rays::after{position:absolute;pointer-events:none}
+.glow{inset:-75%;border-radius:50%;background:radial-gradient(closest-side,#ff3a2ecc 32%,#e0181470 46%,#a00c1030 68%,#0000);animation:twinkle 3.7s ease-in-out infinite}
+.rays{inset:-100%;animation:twinkle 2.3s ease-in-out infinite}
+.rays::before,.rays::after{content:"";background:radial-gradient(closest-side,#ff9a8c,#ff3a2e80 45%,#0000)}
+.rays::before{left:0;right:0;top:48.5%;height:3%}
+.rays::after{top:0;bottom:0;left:48.5%;width:3%}
+button{font:inherit;color:inherit;border:0;cursor:pointer;appearance:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button:focus{outline:none}
+button:focus-visible{outline:2px solid #ffb3ab;outline-offset:3px}
+#ball{position:absolute;inset:0;width:100%;height:100%;padding:0;border-radius:50%;
+  background:radial-gradient(circle at 42% 38%,#ff8a7a 0,#ff3b30 26%,#e3191a 58%,#b50d12 100%)}
+/* Glanz auf dem Ball, der mitschimmert */
+#ball::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 42% 38%,#ffe1da,#ff7a6a80 28%,#0000 60%);animation:twinkle 2.9s ease-in-out infinite}
+#ball:active{transform:scale(.95)}
+/* Punktestand */
+.score{position:absolute;top:calc(env(safe-area-inset-top,0px) + clamp(12px,3vh,32px));left:0;right:0;text-align:center;pointer-events:none;font-variant-numeric:tabular-nums}
+.score b{display:block;font-size:clamp(36px,9vh,60px);font-weight:600;line-height:1.05}
+.score span{color:#c9a5a2}
+/* Shop-Taste am rechten Rand, wie eine Taste am Handygehäuse */
+#key{position:absolute;right:env(safe-area-inset-right,0px);top:30%;width:52px;height:116px;padding:0;background:none}
+#key span{position:absolute;right:0;top:4px;bottom:4px;width:32px;display:grid;place-items:center;writing-mode:vertical-rl;font-weight:500;
+  border-radius:10px 0 0 10px;background:linear-gradient(90deg,#4a4a50,#2b2b30 30%,#1d1d21);color:#e6e6ea}
+#key.can span{background:linear-gradient(90deg,#ff6a5c,#d9191a 30%,#a90d12);color:#fff}
+#key:active span{width:27px}
+/* Shop */
+dialog{position:fixed;inset:0 0 0 auto;width:min(100%,400px);height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#141416;color:#fff;overflow-y:auto;overscroll-behavior:contain}
+dialog[open]{animation:in .18s ease-out}
+dialog::backdrop{background:#0009}
+.head{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 14px) calc(env(safe-area-inset-right,0px) + 10px) 12px 20px;background:#c41417}
+.head h1{margin:0;font-size:32px;font-weight:600;line-height:1.05}
+#have{margin-left:auto;font-weight:500;font-variant-numeric:tabular-nums;text-align:right}
+#close{width:44px;height:44px;flex:none;padding:0;border-radius:50%;background:none;font-size:30px;line-height:1}
+.shop{padding:4px calc(env(safe-area-inset-right,0px) + 12px) calc(env(safe-area-inset-bottom,0px) + 28px) 12px}
+.shop h2{margin:22px 8px 6px;font-size:18px;font-weight:600}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 12px;width:100%;min-height:64px;margin-top:8px;padding:10px 12px 10px 16px;border-radius:16px;background:#242428;text-align:left}
+.item .n{font-size:18px;font-weight:500}
+.item .t{grid-row:2;color:#b9b9c0;font-size:15px}
+.item .c{grid-area:1/2/3/3;padding:7px 14px;border-radius:99px;background:#3a3a40;color:#c6c6cc;font-weight:500;font-variant-numeric:tabular-nums}
+.item.can .c{background:#e3191a;color:#fff}
+.item.can:active{transform:scale(.98)}
+.item:not(.can){cursor:default}
+.item.own{background:#3a1214}.item.own .c{background:none;color:#ffb3ab;padding-right:4px}
+@keyframes in{from{transform:translateX(100%)}}
+@keyframes float{from{transform:translateY(-5%)}to{transform:translateY(5%)}}
+@keyframes twinkle{0%,100%{opacity:.5}18%{opacity:.95}31%{opacity:.6}47%{opacity:.8}60%{opacity:.35}78%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.spot,.glow,.rays,#ball::after,dialog[open]{animation:none}}
+</style>
+</head>
+<body>
+<div class="spot"><div class="glow"></div><div class="rays"></div><button id="ball" type="button" aria-label="Roter Ball"></button></div>
+<div class="score"><b id="points">0</b><span id="per">1 pro Klick</span></div>
+<button id="key" type="button" aria-haspopup="dialog" aria-label="Shop öffnen"><span>Shop</span></button>
+<dialog id="shop" aria-labelledby="title">
+  <div class="head"><h1 id="title">Shop</h1><span id="have"></span><button id="close" type="button" aria-label="Shop schließen">×</button></div>
+  <div class="shop">
+    <h2>Multiplikatoren</h2><div id="mults"></div>
+    <h2>Verbesserungen</h2><div id="ups"></div>
+  </div>
+</dialog>
+<script>
+{
+  // Auf dem iPhone auch bei Stummschalter hörbar, wo der Browser das unterstützt
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
+
+  let ctx;
+
+  // Pop: ein kurzer Ton, der schnell nach oben springt und sofort verklingt
+  function pop(c) {
+    const t = c.currentTime + 0.005;
+    const osc = c.createOscillator(), vol = c.createGain();
+    osc.frequency.setValueAtTime(260, t);
+    osc.frequency.exponentialRampToValueAtTime(950, t + 0.07);
+    vol.gain.setValueAtTime(0.0001, t);
+    vol.gain.exponentialRampToValueAtTime(0.8, t + 0.008);
+    vol.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
+    osc.connect(vol).connect(c.destination);
+    osc.start(t);
+    osc.stop(t + 0.14);
+  }
+
+  // ---------- Spielstand ----------
+  // p = Punkte jetzt, sum = jemals verdient, extra/auto = Stufen, mult = gekaufte Multiplikatoren
+  const MULTS = [[2, 100], [3, 1500], [5, 25000], [10, 500000], [25, 2e7], [100, 2e9]];
+  const UPS = [
+    { id: 'extra', name: 'Extra-Punkt', text: n => `+1 Grundpunkt pro Klick · Stufe ${n}`, cost: n => Math.floor(15 * 1.3 ** n) },
+    { id: 'auto', name: 'Auto-Klicker', text: n => `+1 Klick pro Sekunde · Stufe ${n}`, cost: n => Math.floor(250 * 1.6 ** n) },
+  ];
+  const KEY = 'roter-ball';
+  const $ = id => document.getElementById(id);
+  const num = v => Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
+  const clean = r => ({ p: num(r?.p), sum: num(r?.sum), extra: num(r?.extra), auto: num(r?.auto),
+    mult: MULTS.map(m => m[0]).filter(m => Array.isArray(r?.mult) && r.mult.includes(m)) });
+
+  let s = clean();
+  try { s = clean(JSON.parse(localStorage.getItem(KEY))); } catch {}
+
+  const perClick = () => s.mult.reduce((a, m) => a * m, 1 + s.extra);
+  const full = new Intl.NumberFormat('de-DE');
+  const short = new Intl.NumberFormat('de-DE', { notation: 'compact', maximumFractionDigits: 2 });
+  const fmt = v => (v < 1e6 ? full : short).format(v);
+
+  function earn(v) { s.p += v; s.sum += v; changed(); }
+  function buy(cost, apply) {
+    if (s.p < cost) return;
+    s.p -= cost;
+    apply();
+    changed();
+  }
+
+  // ---------- Shop ----------
+  function row(box, name, onclick) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    const [n, t, c] = ['n', 't', 'c'].map(k => { const e = document.createElement('span'); e.className = k; b.append(e); return e; });
+    n.textContent = name;
+    b.onclick = onclick;
+    $(box).append(b);
+    return (text, cost, own) => {
+      const can = !own && s.p >= cost;
+      b.className = 'item' + (own ? ' own' : can ? ' can' : '');
+      b.setAttribute('aria-disabled', !can);
+      t.textContent = text;
+      c.textContent = own ? 'Gekauft' : fmt(cost);
+      return can;
+    };
+  }
+  const rows = [
+    ...MULTS.map(([m, cost]) => {
+      const draw = row('mults', `×${m}`, () => { if (!s.mult.includes(m)) buy(cost, () => s.mult.push(m)); });
+      return () => draw(`${m}-mal so viele Punkte`, cost, s.mult.includes(m));
+    }),
+    ...UPS.map(u => {
+      const draw = row('ups', u.name, () => buy(u.cost(s[u.id]), () => s[u.id]++));
+      return () => draw(u.text(s[u.id]), u.cost(s[u.id]), false);
+    }),
+  ];
+
+  function render() {
+    $('points').textContent = fmt(s.p);
+    $('per').textContent = `${fmt(perClick())} pro Klick` + (s.auto ? ` · ${fmt(s.auto * perClick())} pro Sekunde` : '');
+    $('have').textContent = `${fmt(s.p)} ${s.p === 1 ? 'Punkt' : 'Punkte'}`;
+    $('key').classList.toggle('can', rows.map(draw => draw()).some(Boolean));
+  }
+
+  const shop = $('shop');
+  $('key').onclick = () => shop.showModal();
+  $('close').onclick = () => shop.close();
+  shop.addEventListener('click', e => { if (e.target === shop) shop.close(); }); // daneben tippen schließt
+
+  setInterval(() => { if (s.auto && !document.hidden) earn(s.auto * perClick()); }, 1000);
+
+  // ---------- Speichern: nur auf diesem Gerät ----------
+  function changed() {
+    try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {}
+    render();
+  }
+  navigator.storage?.persist?.().catch(() => {});
+
+  // Offline spielen
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+  // Damit Safari das Eindrücken der Tasten zeigt
+  document.addEventListener('touchstart', () => {}, { passive: true });
+  render();
+
+  $('ball').addEventListener('click', async () => {
+    earn(perClick());
+    try {
+      ctx ??= new (window.AudioContext || window.webkitAudioContext)();
+      if (ctx.state !== 'running') await ctx.resume();
+      pop(ctx);
+    } catch {}
+  });
+}
+</script>
+</body>
+</html>
