@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Wolfsrudel</title>
+<meta name="claude:search" content="Ein 3D-Spiel in der Eiszeit: Du bist ein Wolf, lebst mit deinem Rudel an einer Höhle, jagst Rentiere und ein Mammut und verteidigst die Welpen gegen fremde Wölfe und einen Höhlenbären. Fünf Kapitel Geschichte, danach freies Leben mit Tageszähler. Verschneite Landschaft mit Tannen, Bergen und tiefer goldener Sonne, gesteuert mit Tastatur und Maus oder per Touch. Auch: Wolfsspiel, Tiersimulation, Jagdspiel.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1d1a26">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<canvas id="bild" aria-label="Spielwelt"></canvas>
+<div class="balken oben" aria-hidden="true"></div><div class="balken unten" aria-hidden="true"></div>
+
+<div id="hud" hidden>
+  <div id="stand">
+    <svg id="auge" viewBox="0 0 64 64" role="img" aria-label="Leben">
+      <circle cx="32" cy="32" r="28" class="ring0"/><circle cx="32" cy="32" r="28" class="ring" id="lebenring" pathLength="100"/>
+      <path d="M11 34C18 21 32 17 53 27 49 41 27 48 11 34Z" class="lid"/><circle cx="33" cy="32" r="10" class="iris"/><circle cx="33" cy="32" r="4.2" class="pup"/><circle cx="36.5" cy="28.5" r="1.7" class="glanz"/>
+    </svg>
+    <div id="werte"><label>Ausdauer<i><b id="ausdauer"></b></i></label><label>Sättigung<i><b id="hunger"></b></i></label></div>
+  </div>
+  <div id="ziel" role="status"><strong id="zieltitel"></strong><span id="zieltext"></span></div>
+  <button id="pauseknopf" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+  <div id="marke" hidden><svg viewBox="0 0 24 24"><path d="M12 3l7 9-7 9-7-9z"/></svg><span></span></div>
+  <div id="gegner" hidden><span></span><i><b></b></i></div>
+  <div id="hinweis" role="status"></div>
+</div>
+<div id="untertitel" role="status"></div>
+
+<div id="touch" hidden>
+  <div id="stick"><i></i></div>
+  <button data-t="heulen" class="k2"><svg viewBox="0 0 48 48"><path d="M10 42c2-12 6-17 11-20l-1-9 6 5 14-11-5 13c0 5-4 8-9 9 1 5 0 9-2 13"/><path d="M41 15c2 2 3 4 3 7M37 19c1 1 1 2 1 4" class="d"/></svg><span>Heulen</span></button>
+  <button data-t="schleichen" class="k3"><svg viewBox="0 0 48 48"><path d="M4 33c5-1 8-3 12-8 7-4 14-4 20-2l3-5 2 5 4 4-5 4c-4 0-6 2-8 6M16 27l-3 10M26 28l1 9"/></svg><span>Schleichen</span></button>
+  <button data-t="sprung" class="k4"><svg viewBox="0 0 48 48"><path d="M6 36c3-9 9-14 18-15l9-9 2 5 6 3-4 5c-3 1-5 4-7 9M24 21c-6 3-9 8-10 15"/><path d="M8 43h32" class="d"/></svg><span>Sprung</span></button>
+  <button data-t="biss" class="k1"><svg viewBox="0 0 48 48"><path d="M6 17c10-8 26-8 36 0l-4 3-3 8-4-8h-4l-3 5-3-5h-4l-4 8-3-8zM10 33l3-4 3 5h16l3-5 3 4c-7 9-21 9-28 0z"/></svg><span id="bisswort">Beißen</span></button>
+</div>
+
+<main id="titel">
+  <h1>Wolfsrudel</h1>
+  <p id="lade" role="status">Die Eiszeit erwacht</p><div id="ladebalken"><b></b></div>
+  <div id="start" hidden><button id="los">Spielen</button><button id="neu" class="leise" hidden>Von vorn beginnen</button></div>
+</main>
+
+<section id="kapitel" aria-live="polite"><h2></h2></section>
+<div id="blende"></div>
+
+<dialog id="menu" aria-labelledby="mt">
+  <h2 id="mt">Pause</h2>
+  <button id="weiter">Weiterspielen</button>
+  <div class="reihe"><span id="tonl">Ton</span><button id="tonk" aria-labelledby="tonl tonk">An</button></div>
+  <div class="reihe" id="grafik" role="group" aria-label="Grafik"><span>Grafik</span><button data-q="niedrig">Niedrig</button><button data-q="mittel">Mittel</button><button data-q="hoch">Hoch</button></div>
+  <div id="tasten"></div>
+  <button id="neustart" class="leise">Geschichte von vorn beginnen</button>
+</dialog>
+
+<script type="module" src="js/spiel.js"></script>
+</body>
+</html>
