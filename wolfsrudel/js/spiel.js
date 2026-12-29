@@ -5,8 +5,21 @@ import { Ton } from './ton.js';
 import { geschichte, KAPITEL } from './geschichte.js';
 import { clamp, lerp, damp, wrap, sstep, D } from './rechnen.js';
 const $ = s => document.querySelector(s), par = new URLSearchParams(location.search), R = Math.random;
-const get = async f => { const r = await fetch(f); if (!r.ok) throw new Error('Datei fehlt: ' + f); return r.arrayBuffer(); };
-const tex = async n => { const b = await createImageBitmap(new Blob([await get(`data/${n}.webp`)], { type: 'image/webp' }), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); const t = new T.Texture(b); t.flipY = false; t.needsUpdate = true; return t; };
+const get = async f => { let w; for (let i = 0; i < 4; i++) { if (i) await new Promise(r => setTimeout(r, 400 * 2 ** i)); try { const r = await fetch(f); if (r.ok) return await r.arrayBuffer(); w = 'Status ' + r.status; } catch (e) { w = e.message; } } throw Object.assign(new Error(`${f}: ${w}`), { art: 'netz' }); };
+const tex = async n => {
+  const blob = new Blob([await get(`data/${n}.webp`)], { type: 'image/webp' }); let t;
+  try { t = new T.Texture(await createImageBitmap(blob, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); t.flipY = false; }
+  catch { const i = new Image(), u = URL.createObjectURL(blob); await new Promise((ok, no) => { i.onload = ok; i.onerror = () => no(Object.assign(new Error('Bild ' + n), { art: 'bild' })); i.src = u; }); t = new T.Texture(i); } // ältere Browser
+  t.needsUpdate = true; return t;
+};
+const RAT = {
+  webgl: 'Der Browser gibt die 3D-Grafik (WebGL 2) nicht frei. Am PC: Schalte in den Browser-Einstellungen unter „System“ die Grafikbeschleunigung ein und starte den Browser neu. Am Handy: Öffne den Link direkt in Chrome oder Safari statt in einer App. Beim iPhone muss der Blockierungsmodus aus sein.',
+  netz: 'Eine Spieldatei kam nicht an. Prüfe deine Verbindung und versuch es noch einmal.', bild: 'Dieser Browser kann die Bilder des Spiels nicht lesen. Aktualisiere ihn oder nimm einen anderen.',
+  verloren: 'Das Gerät hat die 3D-Grafik angehalten, meist wegen zu wenig Speicher. Schließ andere Tabs und versuch es noch einmal.', sonst: 'Beim Start ist etwas schiefgegangen. Versuch es noch einmal.'
+};
+function panne(e) { // echten Grund zeigen
+  console.error(e); if (panne.da) return; panne.da = true; const S = window.spiel; S.state = 'aus'; document.body.classList.remove('kino'); $('#hud').hidden = $('#touch').hidden = $('#ladebalken').hidden = $('#start').hidden = true; $('#blende').classList.remove('an'); $('#titel').classList.remove('weg'); $('#lade').hidden = false; $('#lade').textContent = RAT[e.art] || RAT.sonst; $('#grund').textContent = 'Grund: ' + String(e.message || e).slice(0, 260); $('#panne').hidden = false; $('#nochmal').onclick = () => location.reload();
+}
 const merk = { lies() { try { return JSON.parse(localStorage.getItem('wolfsrudel') || '{}'); } catch { return {}; } }, setz(o) { this.d = { ...this.d, ...o }; try { localStorage.setItem('wolfsrudel', JSON.stringify(this.d)); } catch { } } }; merk.d = merk.lies();
 export const NAMEN = [{ name: 'Graupelz', tint: [1.02, 1.02, 1.08], scale: 1.08 }, { name: 'Nebel', tint: [1.45, 1.42, 1.40] }, { name: 'Asche', tint: [.62, .62, .68] }, { name: 'Runa', tint: [1.12, .92, .74], scale: .96 }];
 
@@ -14,7 +27,7 @@ class Spiel {
   constructor() { this.time = 0; this.keys = new Set(); this.stick = [0, 0]; this.camYaw = 1.1; this.camPitch = .13; this.camD = 4.4; this.free = 0; this.state = 'laden'; this.waits = []; this.ausdauer = 100; this.satt = merk.d.satt ?? 80; this.ton = new Ton(); this.kap = merk.d.kap || 0; this.tag = merk.d.tag || 1; this.auto = false; }
   async laden() {
     const touch = matchMedia('(pointer:coarse)').matches; this.touch = touch; let q = par.get('q') || merk.d.q || (touch ? 'mittel' : 'hoch'); if (!QUAL[q]) q = 'mittel'; this.qname = q; const lb = $('#ladebalken b'), P = x => lb.style.width = Math.round(x * 100) + '%';
-    this.gfx = new Gfx($('#bild'), q); const js = async f => JSON.parse(new TextDecoder().decode(await get(f))); this.w = new Welt(this.gfx, this.ton, await js('data/baeume.json')); await buildHeight(p => P(p * .55), FLACH); this.w.place(); await loadAnimals(await js('data/tiere.json'), get); P(.75);
+    this.gfx = new Gfx($('#bild'), q); $('#bild').addEventListener('webglcontextlost', () => panne(Object.assign(new Error('WebGL-Kontext verloren'), { art: 'verloren' }))); const js = async f => JSON.parse(new TextDecoder().decode(await get(f))); this.w = new Welt(this.gfx, this.ton, await js('data/baeume.json')); await buildHeight(p => P(p * .55), FLACH); this.w.place(); await loadAnimals(await js('data/tiere.json'), get); P(.75);
     await this.gfx.load(get, tex, this.w.trees, this.w.rocks, (x, y) => Math.hypot(x, y - 6) < 10); P(.95); this.w.onFlucht = () => { }; this.w.onDeath = t => { if (t.kind === 'rentier') this.ton.play('treffer', { x: t.x, y: t.y, v: .4 }); }; await document.fonts?.ready; P(1);
   }
   aufstellen() { // Spieler, Rudel, Welpen
@@ -85,7 +98,7 @@ class Spiel {
     const k = this.kadaver(); S.bw.textContent = k ? 'Fressen' : 'Beißen'; if (k && !p.act && !this.cine) this.hinweis(this.touch ? 'Tippe auf „Fressen“' : '<kbd>E</kbd> Fressen', .3); if (!this.cine && Math.hypot(p.x, p.y) > ORT.rand) this.hinweis('Hier endet dein Revier. Kehr um.', .5);
   }
   frame = (now) => {
-    requestAnimationFrame(this.frame); if (this.state === 'pause' || this.manuell) { this.last = now; return; } const ms = now - (this.last || now); this.last = now; let dt = Math.min(ms / 1000, .1); const n = Math.max(1, Math.ceil(dt / .034)); for (let i = 0; i < n; i++) this.update(dt / n); this.zeichne(dt);
+    if (this.state === 'aus') return; requestAnimationFrame(this.frame); if (this.gfx.fehler) return panne(new Error('Shader: ' + this.gfx.fehler)); if (this.state === 'pause' || this.manuell) { this.last = now; return; } const ms = now - (this.last || now); this.last = now; let dt = Math.min(ms / 1000, .1); const n = Math.max(1, Math.ceil(dt / .034)); for (let i = 0; i < n; i++) this.update(dt / n); this.zeichne(dt);
     if (ms < 400 && ms > 0) { this.fs = (this.fs || 0) + ms; this.fn = (this.fn || 0) + 1; if (this.fn >= 50) { const a = this.fs / this.fn, g = this.gfx; this.fs = this.fn = 0; this.ms = a; if (a > 24 && g.dyn > .56) g.dyn = Math.max(.55, g.dyn - (a > 40 ? .2 : .1)); else if (a > 27 && g.q.fur > .36) { g.q = { ...g.q, fur: Math.max(.35, g.q.fur * .8), near: Math.max(.5, g.q.near * .88), far: Math.max(220, g.q.far * .85) }; } else if (a < 17.4 && g.dyn < 1 && (this.up = (this.up || 0) + 1) > 5) { g.dyn = Math.min(1, g.dyn + .05); this.up = 0; } } }
   }
 
@@ -120,4 +133,4 @@ const S = window.spiel = new Spiel();
 S.laden().then(async () => {
   S.eingaben(); S.titelbild(); S.frame(performance.now()); $('#lade').hidden = $('#ladebalken').hidden = true; $('#start').hidden = false; if (S.kap || S.tag > 1) { $('#los').textContent = 'Weiterspielen'; $('#neu').hidden = false; }
   const go = f => () => { S.ton.start(get); if (!S.ton.on) S.ton.mute(true); $('#start').inert = true; S.lock(); $('#blende').classList.add('an'); setTimeout(() => { f(); $('#blende').classList.remove('an'); }, S.manuell ? 0 : 750); }; $('#los').onclick = go(() => S.starten()); $('#neu').onclick = go(() => S.neu()); S.bereit = true;
-}).catch(e => { console.error(e); $('#ladebalken').hidden = true; $('#lade').textContent = /Datei/.test(e.message) ? 'Eine Spieldatei konnte nicht geladen werden. Prüfe deine Verbindung und lade die Seite neu.' : 'Dieses Gerät kann die 3D-Grafik nicht anzeigen. Versuch es mit einem aktuellen Browser oder einem anderen Gerät.'; });
+}).catch(panne);
