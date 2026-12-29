@@ -102,7 +102,7 @@ const SHV = SKIN + `void main(){bone();vec3 W=yw(pt(rest)+dr(aF.xyz)*len*.55)*uP
 export const TIERE = {};
 export async function loadAnimals(man, get) {
   for (const k in man) {
-    const m = man[k], b = await get(`data/${k}.bin`); m.geo = m.lods.map(l => {
+    const m = man[k], b = Uint8Array.from(atob(JSON.parse(new TextDecoder().decode(await get(`data/${k}.json`))).base64), c => c.charCodeAt(0)).buffer; m.geo = m.lods.map(l => {
       const src = new DataView(b, l.vo, l.n * 28), P = new Uint16Array(l.n * 4), N = new Int8Array(l.n * 4), F = new Int8Array(l.n * 4), C = new Uint8Array(l.n * 4), B = new Uint8Array(l.n * 4), W = new Uint8Array(l.n * 4);
       for (let i = 0; i < l.n; i++) for (let j = 0; j < 4; j++) { const o = i * 28; P[i * 4 + j] = src.getUint16(o + j * 2, true); N[i * 4 + j] = src.getInt8(o + 8 + j); F[i * 4 + j] = src.getInt8(o + 12 + j); C[i * 4 + j] = src.getUint8(o + 16 + j); B[i * 4 + j] = src.getUint8(o + 20 + j); W[i * 4 + j] = src.getUint8(o + 24 + j); }
       const at = { aP: new T.BufferAttribute(P, 4, true), aN: new T.BufferAttribute(N, 4, true), aF: new T.BufferAttribute(F, 4, true), aC: new T.BufferAttribute(C, 4, true), aB: new T.BufferAttribute(B, 4, false), aW: new T.BufferAttribute(W, 4, true) }, ix = new T.BufferAttribute(new Uint16Array(b.slice(l.io, l.io + l.ni * 2)), 1);

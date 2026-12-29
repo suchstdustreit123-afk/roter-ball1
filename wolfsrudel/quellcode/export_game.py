@@ -37,7 +37,7 @@ def pack(name,bones,parts,J,lods):
         while len(blob)%4: blob.append(0)
         vo=len(blob);blob+=A.tobytes();io=len(blob);blob+=F.astype('<u2').tobytes();assert n<65536
         man['lods'].append(dict(n=n,vo=vo,io=io,ni=int(F.size),nfur=int(nf*3),lo=lo.tolist(),hi=hi.tolist(),len=float(Lm)));print(name,'verts',n,'tris',len(F),'fur tris',nf)
-    open(f'{OUT}/{name}.bin','wb').write(blob);return man
+    import base64;json.dump(dict(base64=base64.b64encode(blob).decode()),open(f'{OUT}/{name}.json','w'));return man
 def build(name,V,F,N,W,col,L,flow,bones,imp,extras,lift,tr):
     fl=W@np.array([flow[b] for b in bones],float);lods=[];T=cKDTree(V)
     for tris,ex in zip(tr,(extras(1),extras(0))):
